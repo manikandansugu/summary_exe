@@ -1,646 +1,760 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Summary Report Generator</title>
     <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
       body {
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background: linear-gradient(135deg, #5a57cd 0%, #7e44cc 100%);
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         min-height: 100vh;
         display: flex;
         justify-content: center;
         align-items: center;
         padding: 20px;
-        color: #eee;
       }
+
       .container {
-        background: #181824;
+        background: white;
         border-radius: 20px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-        padding: 40px;
-        max-width: 900px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
         width: 100%;
+        max-width: 800px;
+        overflow: hidden;
       }
-      h1 {
+
+      .header {
+        background: linear-gradient(90deg, #2196f3 0%, #21cbf3 100%);
+        color: white;
+        padding: 30px;
         text-align: center;
-        color: #f4d03f;
-        margin-bottom: 30px;
-        font-size: 28px;
       }
-      .upload-section {
-        margin-bottom: 30px;
-        transition: opacity 0.3s ease;
-      }
-      .upload-section.disabled {
-        opacity: 0.5;
-        pointer-events: none;
-      }
-      label {
-        display: block;
+
+      .header h1 {
+        font-size: 32px;
         margin-bottom: 10px;
-        color: #d1d1e0;
+      }
+
+      .header .subtitle {
+        font-size: 16px;
+        opacity: 0.9;
+      }
+
+      .content {
+        padding: 30px;
+      }
+
+      .status-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 30px;
+        border-left: 4px solid #dc3545;
+        transition: all 0.3s ease;
+      }
+
+      .status-card.connected {
+        border-left-color: #28a745;
+        background: #f0fff4;
+      }
+
+      .status-card.connecting {
+        border-left-color: #ffc107;
+        background: #fffaf0;
+      }
+
+      .status-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .status-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+        font-size: 20px;
+      }
+
+      .status-title {
+        font-size: 18px;
         font-weight: 600;
       }
-      input[type="file"] {
-        display: none;
+
+      .status-message {
+        color: #666;
+        font-size: 14px;
+        margin-left: 55px;
       }
-      .custom-file-upload {
-        display: inline-block;
-        padding: 12px 30px;
-        cursor: pointer;
-        background: linear-gradient(90deg, #665fee 0%, #8f50e7 100%);
-        color: #fff;
-        border-radius: 8px;
-        font-weight: 600;
+
+      .controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
       }
-      .custom-file-upload.disabled {
-        background: #575769;
-        cursor: not-allowed;
-      }
-      #uploadBtn {
-        width: 100%;
-        padding: 15px;
-        background: linear-gradient(90deg, #2196f3 0%, #39b385 100%);
-        color: #fff;
+
+      .btn {
+        padding: 12px 24px;
         border: none;
         border-radius: 8px;
         font-size: 16px;
         font-weight: 600;
         cursor: pointer;
-        margin-top: 20px;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
-      #uploadBtn:disabled {
-        background: #3c4052;
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+        box-shadow: none !important;
+      }
+
+      .btn-start {
+        background: #28a745;
+        color: white;
+      }
+
+      .btn-stop {
+        background: #dc3545;
+        color: white;
+      }
+
+      .btn-restart {
+        background: #007bff;
+        color: white;
+      }
+
+      .upload-section {
+        background: #f8f9fa;
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 30px;
+        text-align: center;
+        margin-bottom: 30px;
+        transition: all 0.3s ease;
+      }
+
+      .upload-section:hover {
+        border-color: #2196f3;
+        background: #e8f4fd;
+      }
+
+      .upload-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: #2196f3;
+      }
+
+      .upload-text {
+        font-size: 16px;
+        color: #666;
+        margin-bottom: 15px;
+      }
+
+      .btn-upload {
+        background: #2196f3;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 8px;
+        border: none;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .btn-upload:hover:not(:disabled) {
+        background: #1976d2;
+        transform: translateY(-2px);
+      }
+
+      .btn-upload:disabled {
+        background: #cccccc;
         cursor: not-allowed;
       }
-      .progress-container {
-        display: none;
-        margin-top: 30px;
-        text-align: center;
-      }
-      .progress-container.active {
-        display: block;
-      }
-      .progress-status {
-        color: #e0e8fa;
-        font-size: 16px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-      .circle-loader {
-        border: 5px solid #41415a;
-        border-top: 5px solid #39b385;
-        border-radius: 50%;
-        width: 48px;
-        height: 48px;
-        animation: spin 1s linear infinite;
-      }
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-      .progress-range-wrapper {
-        margin-top: 16px;
-        width: 100%;
-        max-width: 420px;
-      }
-      .progress-range-label {
-        display: flex;
-        justify-content: space-between;
-        font-size: 13px;
-        color: #c8ccef;
-        margin-bottom: 4px;
-      }
-      #progressRange {
-        width: 100%;
-        accent-color: #39b385;
-      }
-      #output {
-        margin-top: 20px;
-        padding: 15px;
-        background: #232335;
-        border-radius: 8px;
-        color: #eee;
-        display: none;
-      }
-      #output.show {
-        display: block;
-      }
-      .success {
-        background: #163b22;
-        color: #b0e8c0;
-        border: 1px solid #34ea9488;
-      }
-      .error {
-        background: #452824;
-        color: #ffc5c5;
-        border: 1px solid #f87e7eb0;
-      }
-      .table-container {
-        margin-top: 20px;
-        width: 100%;
-        overflow-x: auto;
-        border-radius: 8px;
-      }
-      .summary-table {
-        width: 100%;
-        min-width: 600px;
-        border-collapse: collapse;
-        background: #101019;
-      }
-      .summary-table th,
-      .summary-table td {
-        padding: 10px 8px;
-        border: 1px solid #23233c;
-        text-align: center;
-        font-size: 13px;
-      }
-      .summary-table th {
-        background: #272750;
-        color: #f4d03f;
-      }
-      .summary-table td:first-child {
-        text-align: left;
-        font-weight: 500;
-        color: #f0f0c9;
-      }
-      .screenshot-stats {
+
+      #fileList {
         margin-top: 15px;
-        padding: 10px;
-        background: #2a2a3a;
-        border-radius: 5px;
         font-size: 14px;
+        color: #666;
       }
-      .screenshot-stats div {
-        margin: 5px 0;
+
+      .output {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-top: 20px;
+        min-height: 100px;
+        display: none;
       }
-      .stat-found {
-        color: #4caf50;
+
+      .output.show {
+        display: block;
       }
-      .stat-missing {
-        color: #ff9800;
+
+      .output.success {
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
       }
-      .stat-skipped {
-        color: #9e9e9e;
+
+      .output.error {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
       }
-      .debug-info {
-        margin-top: 15px;
-        padding: 10px;
-        background: #1a1a2e;
-        border-radius: 5px;
-        font-size: 12px;
-        font-family: monospace;
+
+      .log-container {
+        background: #1a1a1a;
+        color: #00ff00;
+        font-family: "Courier New", monospace;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 20px;
         max-height: 200px;
         overflow-y: auto;
+        font-size: 12px;
+        display: none;
+      }
+
+      .log-container.show {
+        display: block;
+      }
+
+      .log-entry {
+        margin-bottom: 5px;
         white-space: pre-wrap;
-        color: #8ab4f8;
+        word-break: break-all;
+      }
+
+      .server-url {
+        background: #e8f4fd;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin-top: 10px;
+        font-family: monospace;
+        color: #2196f3;
+      }
+
+      @keyframes pulse {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      .pulse {
+        animation: pulse 1.5s infinite;
       }
     </style>
   </head>
   <body>
     <div class="container">
-      <h1>📊 Summary Report Generator</h1>
-
-      <div class="upload-section" id="uploadSection">
-        <label for="folderInput">Select Folder to Upload:</label>
-        <label
-          for="folderInput"
-          class="custom-file-upload"
-          id="customFileUpload"
-        >
-          📁 Choose Folder
-        </label>
-        <input
-          type="file"
-          id="folderInput"
-          webkitdirectory
-          directory
-          multiple
-          required
-        />
-        <p
-          id="folderName"
-          style="margin-top: 10px; color: #c5c8eb; font-size: 14px"
-        ></p>
-      </div>
-
-      <button id="uploadBtn" disabled>Upload & Process Folder</button>
-
-      <div class="progress-container" id="progressContainer">
-        <div class="progress-status">
-          <div class="circle-loader" id="loaderCircle"></div>
-          <span id="statusText">Idle</span>
-          <div class="progress-range-wrapper">
-            <div class="progress-range-label">
-              <span>Background Progress</span>
-              <span id="progressPercentLabel">0%</span>
-            </div>
-            <input
-              type="range"
-              id="progressRange"
-              min="0"
-              max="100"
-              value="0"
-              step="1"
-              disabled
-            />
-          </div>
+      <div class="header">
+        <h1>📊 Summary Report Generator</h1>
+        <div class="subtitle">
+          Automated Excel report generation with Python backend
         </div>
       </div>
 
-      <div id="output"></div>
+      <div class="content">
+        <!-- Server Status -->
+        <div class="status-card" id="statusCard">
+          <div class="status-header">
+            <div class="status-icon" id="statusIcon">⚠️</div>
+            <div class="status-title" id="statusTitle">
+              Python Server: Disconnected
+            </div>
+          </div>
+          <div class="status-message" id="statusMessage">
+            Waiting for Python server to start...
+          </div>
+        </div>
+
+        <!-- Server Controls -->
+        <div class="controls">
+          <button class="btn btn-start" id="startBtn" onclick="startServer()">
+            ▶ Start Server
+          </button>
+          <button
+            class="btn btn-stop"
+            id="stopBtn"
+            onclick="stopServer()"
+            disabled
+          >
+            ⏹ Stop Server
+          </button>
+          <button
+            class="btn btn-restart"
+            id="restartBtn"
+            onclick="restartServer()"
+            disabled
+          >
+            🔄 Restart Server
+          </button>
+          <button
+            class="btn"
+            onclick="openServerUrl()"
+            id="openUrlBtn"
+            style="background: #6f42c1; color: white"
+            disabled
+          >
+            🌐 Open in Browser
+          </button>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+          <div class="upload-icon">📁</div>
+          <div class="upload-text" id="uploadText">
+            Select a folder containing test results
+          </div>
+          <input
+            type="file"
+            id="folderInput"
+            webkitdirectory
+            directory
+            multiple
+            hidden
+          />
+          <button
+            class="btn-upload"
+            id="uploadBtn"
+            onclick="selectFolder()"
+            disabled
+          >
+            📂 Select Folder
+          </button>
+          <div id="fileList"></div>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="output" id="progressOutput" style="display: none">
+          <div style="display: flex; align-items: center; gap: 15px">
+            <div class="pulse" style="font-size: 24px">⏳</div>
+            <div>
+              <div style="font-weight: 600" id="progressText">
+                Processing...
+              </div>
+              <div
+                style="font-size: 14px; color: #666"
+                id="progressDetails"
+              ></div>
+            </div>
+          </div>
+          <div style="margin-top: 15px">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-size: 12px;
+                color: #666;
+                margin-bottom: 5px;
+              "
+            >
+              <span>Progress</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div
+              style="
+                background: #e9ecef;
+                height: 8px;
+                border-radius: 4px;
+                overflow: hidden;
+              "
+            >
+              <div
+                id="progressBar"
+                style="
+                  background: #28a745;
+                  height: 100%;
+                  width: 0%;
+                  transition: width 0.3s ease;
+                "
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output Area -->
+        <div class="output" id="output"></div>
+
+        <!-- Server URL -->
+        <div class="server-url" id="serverUrl" style="display: none">
+          🌐 Server running at:
+          <a href="http://localhost:8000" target="_blank"
+            >http://localhost:8000</a
+          >
+        </div>
+
+        <!-- Log Container -->
+        <div class="log-container" id="logContainer">
+          <div id="logContent"></div>
+        </div>
+      </div>
     </div>
 
     <script>
-      const folderInput = document.getElementById("folderInput");
-      const uploadBtn = document.getElementById("uploadBtn");
-      const output = document.getElementById("output");
-      const folderName = document.getElementById("folderName");
-      const progressContainer = document.getElementById("progressContainer");
-      const statusText = document.getElementById("statusText");
-      const uploadSection = document.getElementById("uploadSection");
-      const customFileUpload = document.getElementById("customFileUpload");
-      const progressRange = document.getElementById("progressRange");
-      const progressPercentLabel = document.getElementById(
-        "progressPercentLabel"
-      );
-      const loaderCircle = document.getElementById("loaderCircle");
+      const { ipcRenderer } = require("electron");
 
-      let pollTimer = null;
+      const statusCard = document.getElementById("statusCard");
+      const statusIcon = document.getElementById("statusIcon");
+      const statusTitle = document.getElementById("statusTitle");
+      const statusMessage = document.getElementById("statusMessage");
+      const startBtn = document.getElementById("startBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const openUrlBtn = document.getElementById("openUrlBtn");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const folderInput = document.getElementById("folderInput");
+      const fileList = document.getElementById("fileList");
+      const output = document.getElementById("output");
+      const progressOutput = document.getElementById("progressOutput");
+      const progressText = document.getElementById("progressText");
+      const progressDetails = document.getElementById("progressDetails");
+      const progressBar = document.getElementById("progressBar");
+      const progressPercent = document.getElementById("progressPercent");
+      const serverUrl = document.getElementById("serverUrl");
+      const logContainer = document.getElementById("logContainer");
+      const logContent = document.getElementById("logContent");
+
+      let serverConnected = false;
       let isProcessing = false;
-      let beforeUnloadHandler = null;
-      let debugLog = [];
+      let selectedFiles = [];
+
+      document.addEventListener("DOMContentLoaded", () => {
+        logMessage("Application started");
+        checkServerStatus();
+
+        setTimeout(() => {
+          if (!serverConnected) startServer();
+        }, 2000);
+      });
+
+      ipcRenderer.on("server-log", (event, data) => {
+        logMessage(data.toString().trim());
+      });
+
+      ipcRenderer.on("server-error", (event, data) => {
+        logMessage(`ERROR: ${data.toString().trim()}`);
+      });
+
+      ipcRenderer.on("server-stopped", () => {
+        logMessage("Python server stopped");
+        updateServerStatus(
+          "disconnected",
+          "Python Server: Stopped",
+          "Server process exited"
+        );
+      });
+
+      function updateServerStatus(status, title, message) {
+        statusCard.className = "status-card " + status;
+        statusIcon.textContent =
+          status === "connected" ? "✅" : status === "connecting" ? "🔄" : "⚠️";
+        statusTitle.textContent = title;
+        statusMessage.textContent = message;
+
+        if (status === "connected") {
+          serverConnected = true;
+          startBtn.disabled = true;
+          stopBtn.disabled = false;
+          restartBtn.disabled = false;
+          openUrlBtn.disabled = false;
+          uploadBtn.disabled = false;
+          serverUrl.style.display = "block";
+        } else if (status === "disconnected") {
+          serverConnected = false;
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+          restartBtn.disabled = true;
+          openUrlBtn.disabled = true;
+          uploadBtn.disabled = true;
+          serverUrl.style.display = "none";
+        } else if (status === "connecting") {
+          serverConnected = false;
+          startBtn.disabled = true;
+          stopBtn.disabled = true;
+          restartBtn.disabled = true;
+          openUrlBtn.disabled = true;
+          uploadBtn.disabled = true;
+          serverUrl.style.display = "none";
+        }
+      }
+
+      function logMessage(message) {
+        const timestamp = new Date().toLocaleTimeString();
+        const logEntry = document.createElement("div");
+        logEntry.className = "log-entry";
+        logEntry.textContent = `[${timestamp}] ${message}`;
+        logContent.appendChild(logEntry);
+        if (!logContainer.classList.contains("show")) {
+          logContainer.classList.add("show");
+        }
+        logContainer.scrollTop = logContainer.scrollHeight;
+        const entries = logContent.getElementsByClassName("log-entry");
+        if (entries.length > 50) entries[0].remove();
+      }
+
+      async function startServer() {
+        updateServerStatus(
+          "connecting",
+          "Python Server: Starting...",
+          "Initializing Python server..."
+        );
+        logMessage("Starting Python server (IPC)...");
+        try {
+          await ipcRenderer.invoke("start-server");
+        } catch (error) {
+          logMessage(`Failed to start server: ${error.message}`);
+          updateServerStatus(
+            "disconnected",
+            "Python Server: Failed to Start",
+            error.message
+          );
+        }
+      }
+
+      async function stopServer() {
+        updateServerStatus(
+          "connecting",
+          "Python Server: Stopping...",
+          "Shutting down server..."
+        );
+        logMessage("Stopping Python server (IPC)...");
+        try {
+          await ipcRenderer.invoke("stop-server");
+        } catch (error) {
+          logMessage(`Failed to stop server: ${error.message}`);
+        }
+      }
+
+      async function restartServer() {
+        logMessage("Restarting Python server...");
+        await stopServer();
+        setTimeout(startServer, 1000);
+      }
+
+      async function checkServerStatus() {
+        try {
+          const response = await fetch("http://localhost:8000/health", {
+            method: "GET",
+            headers: { Accept: "application/json" },
+          });
+          if (response.ok) {
+            const data = await response.json();
+            if (data.status === "healthy") {
+              updateServerStatus(
+                "connected",
+                "Python Server: Connected",
+                "Server is running and healthy"
+              );
+              return true;
+            }
+          }
+        } catch (error) {
+          if (serverConnected) {
+            updateServerStatus(
+              "disconnected",
+              "Python Server: Disconnected",
+              "Lost connection to server"
+            );
+          }
+        }
+        return false;
+      }
+
+      function selectFolder() {
+        folderInput.click();
+      }
 
       folderInput.addEventListener("change", (e) => {
-        if (e.target.files.length > 0) {
-          uploadBtn.disabled = false;
-          folderName.textContent = `✅ Selected ${e.target.files.length} files`;
-        } else {
-          uploadBtn.disabled = true;
-          folderName.textContent = "";
+        selectedFiles = Array.from(e.target.files);
+        if (selectedFiles.length > 0) {
+          const folderName = selectedFiles[0].webkitRelativePath.split("/")[0];
+          fileList.innerHTML = `
+            <div style="color: #28a745; margin-top: 10px;">
+              ✅ Selected folder: <strong>${folderName}</strong>
+            </div>
+            <div style="font-size: 12px; color: #666; margin-top: 5px;">
+              ${selectedFiles.length} files found
+            </div>
+          `;
+          uploadBtn.textContent = "📤 Upload & Process";
+          uploadBtn.onclick = uploadFolder;
+          logMessage(
+            `Selected folder: ${folderName} (${selectedFiles.length} files)`
+          );
         }
       });
 
-      function addDebugLog(message) {
-        const timestamp = new Date().toLocaleTimeString();
-        debugLog.push(`[${timestamp}] ${message}`);
-        if (debugLog.length > 20) debugLog.shift(); // Keep only last 20 messages
-      }
-
-      function disableUploadUI() {
-        uploadSection.classList.add("disabled");
-        customFileUpload.classList.add("disabled");
-        folderInput.disabled = true;
-        uploadBtn.disabled = true;
-      }
-
-      function enableUploadUI() {
-        uploadSection.classList.remove("disabled");
-        customFileUpload.classList.remove("disabled");
-        folderInput.disabled = false;
-        uploadBtn.disabled = folderInput.files.length === 0;
-      }
-
-      function setupBeforeUnload() {
-        // Remove existing handler if any
-        if (beforeUnloadHandler) {
-          window.removeEventListener("beforeunload", beforeUnloadHandler);
-        }
-
-        beforeUnloadHandler = (e) => {
-          if (!isProcessing) return;
-          e.preventDefault();
-          e.returnValue =
-            "Processing is still in progress. Are you sure you want to leave?";
-        };
-
-        window.addEventListener("beforeunload", beforeUnloadHandler);
-      }
-
-      function cleanupBeforeUnload() {
-        if (beforeUnloadHandler) {
-          window.removeEventListener("beforeunload", beforeUnloadHandler);
-          beforeUnloadHandler = null;
-        }
-      }
-
-      async function fetchResultAndUpdateUI() {
-        try {
-          addDebugLog("Fetching final results...");
-          const res = await fetch("http://localhost:8000/result");
-          const data = await res.json();
-
-          if (!data.ready) {
-            output.innerHTML = `
-              <div class="success">
-                <strong>✅ Background processing finished.</strong><br>
-                Result not ready, please try again.
-              </div>
-            `;
-            output.classList.add("show");
-            return;
-          }
-
-          const processResult = data.process_result;
-          let tableHTML = `
-            <div class="table-container">
-              <table class="summary-table">
-                <thead>
-                  <tr>
-                    <th>Target Name</th>
-                    <th>Total</th>
-                    <th>Passed</th>
-                    <th>Failed</th>
-                    <th>Duration</th>
-                  </tr>
-                </thead>
-                <tbody>
-          `;
-
-          if (processResult && processResult.folder_summary) {
-            const summary = processResult.folder_summary;
-            tableHTML += `
-              <tr>
-                <td>${summary.name}</td>
-                <td>${summary.total}</td>
-                <td>${summary.passed}</td>
-                <td>${summary.failed}</td>
-                <td>${summary.duration}</td>
-              </tr>
-            `;
-          } else {
-            tableHTML += `
-              <tr>
-                <td colspan="5" style="text-align: center; color: #888;">
-                  No summary available.
-                </td>
-              </tr>
-            `;
-          }
-
-          tableHTML += `
-                </tbody>
-              </table>
-            </div>
-          `;
-
-          // Add screenshot statistics
-          let screenshotStats = "";
-          if (processResult && processResult.folder_summary) {
-            const summary = processResult.folder_summary;
-            screenshotStats = `
-              <div class="screenshot-stats">
-                <strong>Screenshot Results:</strong>
-                <div class="stat-found">✅ Found: ${
-                  summary.screenshots_found || 0
-                }</div>
-                <div class="stat-missing">⚠ Missing: ${
-                  summary.screenshots_missing || 0
-                }</div>
-                <div class="stat-skipped">↷ Skipped: ${
-                  summary.screenshots_skipped || 0
-                }</div>
-                <div>Total Units: ${processResult.total_units || 0}</div>
-              </div>
-            `;
-          }
-
-          const filePath = data.file_path
-            ? encodeURIComponent(data.file_path)
-            : "";
-
-          const downloadLink = filePath
-            ? `<a href="http://localhost:8000/download?file_path=${filePath}"
-                 style="display: inline-block; margin-top: 10px; padding: 5px 10px; background: #49ad7e; color: white; text-decoration: none; border-radius: 5px;">
-                 📥 Download Processed File
-               </a>`
-            : `<span style="display:inline-block;margin-top:10px;color:#ccc;">
-                 ⏳ Processed file path not available.
-               </span>`;
-
-          // Add debug log display
-          const debugHTML =
-            debugLog.length > 0
-              ? `
-            <div class="debug-info">
-              <strong>Debug Log:</strong><br>
-              ${debugLog.join("<br>")}
-            </div>
-          `
-              : "";
-
-          output.innerHTML = `
-            <div class="success">
-              <strong>✅ Background processing complete!</strong><br>
-              ${downloadLink}
-              ${screenshotStats}
-              ${tableHTML}
-              ${debugHTML}
-            </div>
-          `;
-          output.classList.add("show");
-
-          // Reset file input
-          folderInput.value = "";
-          folderName.textContent = "";
-        } catch (err) {
-          console.error("Result fetch error:", err);
-          addDebugLog(`Error fetching results: ${err.message}`);
-          output.innerHTML = `
-            <div class="error">
-              <strong>❌ Error fetching results:</strong><br>
-              ${err.message}
-            </div>
-          `;
-          output.classList.add("show");
-        } finally {
-          // processing completely done -> allow navigation & new uploads
-          isProcessing = false;
-          enableUploadUI();
-          cleanupBeforeUnload();
-          debugLog = []; // Clear debug log
-        }
-      }
-
-      function updateProgress(status, percentage) {
-        console.log("PROGRESS DATA:", status, percentage);
-        statusText.textContent = status || "Processing...";
-
-        const num =
-          typeof percentage === "number" ? percentage : parseFloat(percentage);
-        const clamped = Math.max(
-          0,
-          Math.min(100, Math.round(isNaN(num) ? 0 : num))
-        );
-
-        progressRange.value = clamped;
-        progressPercentLabel.textContent = `${clamped}%`;
-
-        if (clamped >= 100) {
-          // Immediately remove beforeunload when processing hits 100%
-          isProcessing = false;
-          cleanupBeforeUnload();
-
-          loaderCircle.style.animation = "none";
-          clearTimeout(pollTimer);
-
-          // Wait a bit for backend to complete, then fetch results
-          setTimeout(() => {
-            fetchResultAndUpdateUI();
-          }, 1500);
-
-          setTimeout(() => {
-            progressContainer.classList.remove("active");
-          }, 2000);
-        }
-      }
-
-      function startProgressPolling() {
-        progressContainer.classList.add("active");
-        loaderCircle.style.animation = "spin 1s linear infinite";
-        progressRange.value = 0;
-        progressPercentLabel.textContent = "0%";
-
-        function poll() {
-          fetch("http://localhost:8000/progress")
-            .then((r) => r.json())
-            .then((data) => {
-              updateProgress(data.status, data.percentage);
-              addDebugLog(`Progress: ${data.percentage}% - ${data.status}`);
-              if ((data.percentage ?? 0) < 100) {
-                pollTimer = setTimeout(poll, 1000);
-              }
-            })
-            .catch((err) => {
-              console.error("Progress poll error:", err);
-              addDebugLog(`Poll error: ${err.message}`);
-              clearTimeout(pollTimer);
-              isProcessing = false;
-              enableUploadUI();
-              cleanupBeforeUnload();
-
-              output.innerHTML = `
-                <div class="error">
-                  <strong>❌ Connection Error:</strong><br>
-                  Failed to fetch progress. Please check if the server is running.
-                </div>
-              `;
-              output.classList.add("show");
-            });
-        }
-        poll();
-      }
-
-      uploadBtn.addEventListener("click", async () => {
-        const files = folderInput.files;
-        if (files.length === 0) {
-          alert("Please select a folder first!");
+      async function uploadFolder() {
+        if (!serverConnected) {
+          showError("Server is not connected. Please start the server first.");
           return;
         }
-
-        // Reset any previous state
-        cleanupBeforeUnload();
-        debugLog = [];
-
-        // mark processing and fully disable UI
+        if (selectedFiles.length === 0) {
+          showError("Please select a folder first.");
+          return;
+        }
         isProcessing = true;
-        disableUploadUI();
-        setupBeforeUnload();
-
-        statusText.textContent =
-          "Uploading files (background will start soon)...";
-        progressRange.value = 0;
-        progressPercentLabel.textContent = "0%";
-        progressContainer.classList.add("active");
-        loaderCircle.style.animation = "spin 1s linear infinite";
+        progressOutput.style.display = "block";
+        progressText.textContent = "Uploading files...";
+        progressDetails.textContent = `Uploading ${selectedFiles.length} files`;
+        updateProgress(0);
 
         const formData = new FormData();
-        for (let file of files) {
+        selectedFiles.forEach((file) => {
           formData.append("files", file, file.webkitRelativePath);
-        }
+        });
 
         try {
-          addDebugLog("Starting upload...");
+          logMessage("Starting upload...");
           const response = await fetch("http://localhost:8000/upload-folder", {
             method: "POST",
             body: formData,
           });
-
+          if (!response.ok) {
+            throw new Error(`Upload failed with status: ${response.status}`);
+          }
           const result = await response.json();
+          logMessage(`Upload successful: ${result.message}`);
+          progressText.textContent = "Processing files...";
+          progressDetails.textContent = "Running background processing";
+          startProgressPolling();
+        } catch (error) {
+          logMessage(`Upload error: ${error.message}`);
+          showError(`Upload failed: ${error.message}`);
+          isProcessing = false;
+          progressOutput.style.display = "none";
+        }
+      }
 
-          if (response.ok) {
-            addDebugLog("Upload successful, starting progress polling...");
-            startProgressPolling();
+      function startProgressPolling() {
+        let pollCount = 0;
+        const poll = () => {
+          if (!isProcessing) return;
+          pollCount++;
+          fetch("http://localhost:8000/progress")
+            .then((response) => {
+              if (!response.ok) throw new Error("Progress check failed");
+              return response.json();
+            })
+            .then((data) => {
+              updateProgress(data.percentage || 0);
+              progressDetails.textContent = data.status || "Processing...";
+              if (data.percentage >= 100) {
+                setTimeout(() => {
+                  fetchResults();
+                  isProcessing = false;
+                  progressOutput.style.display = "none";
+                }, 1000);
+              } else {
+                setTimeout(poll, 1000);
+              }
+            })
+            .catch((error) => {
+              if (pollCount < 10) {
+                setTimeout(poll, 1000);
+              } else {
+                logMessage(`Progress polling failed: ${error.message}`);
+                showError("Failed to monitor progress");
+                isProcessing = false;
+                progressOutput.style.display = "none";
+              }
+            });
+        };
+        poll();
+      }
 
-            output.innerHTML = `
-              <div class="success">
-                <strong>✅ Upload finished!</strong><br>
-                ⏳ File will be available when background processing completes.
-                <div class="table-container" style="margin-top:10px;">
-                  <table class="summary-table">
-                    <thead>
-                      <tr>
-                        <th>Target Name</th>
-                        <th>Total</th>
-                        <th>Passed</th>
-                        <th>Failed</th>
-                        <th>Duration</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td colspan="5" style="text-align:center;color:#888;">
-                          Processing in background... table will update when complete.
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            `;
-            output.classList.add("show");
+      function updateProgress(percent) {
+        const clamped = Math.min(100, Math.max(0, percent));
+        progressBar.style.width = `${clamped}%`;
+        progressPercent.textContent = `${Math.round(clamped)}%`;
+      }
+
+      async function fetchResults() {
+        try {
+          logMessage("Fetching results...");
+          const response = await fetch("http://localhost:8000/result");
+          const data = await response.json();
+          if (data.ready && data.process_result) {
+            showSuccess(`
+              ✅ Processing Complete!<br><br>
+              📊 Summary:<br>
+              • Total Units: ${data.process_result.total_units || 0}<br>
+              • Screenshots Found: ${
+                data.process_result.screenshots_found || 0
+              }<br>
+              • Created Sheets: ${
+                data.process_result.created_sheets?.length || 0
+              }<br><br>
+              ${
+                data.file_path
+                  ? `<a href="http://localhost:8000/download?file_path=${encodeURIComponent(
+                      data.file_path
+                    )}" 
+                       style="display: inline-block; margin-top: 10px; padding: 10px 20px; background: #28a745; color: white; text-decoration: none; border-radius: 5px;">
+                       📥 Download Processed File
+                     </a>`
+                  : ""
+              }
+            `);
+            logMessage("Processing completed successfully");
           } else {
-            throw new Error(result.detail || "Upload failed");
+            showError("Results not ready yet. Please try again.");
           }
         } catch (error) {
-          console.error("Upload error:", error);
-          addDebugLog(`Upload error: ${error.message}`);
-          updateProgress("Error occurred", 100);
-          output.innerHTML = `
-            <div class="error">
-              <strong>❌ Error:</strong><br>
-              ${error.message}
-            </div>
-          `;
-          output.classList.add("show");
-          isProcessing = false;
-          enableUploadUI();
-          cleanupBeforeUnload();
+          logMessage(`Failed to fetch results: ${error.message}`);
+          showError(`Failed to get results: ${error.message}`);
         }
-      });
+      }
 
-      // Initialize - ensure clean state on page load
-      cleanupBeforeUnload();
-      isProcessing = false;
+      function showSuccess(message) {
+        output.className = "output success show";
+        output.innerHTML = message;
+      }
 
-      // Clean up if user navigates away
-      window.addEventListener("pageshow", function (event) {
-        if (event.persisted) {
-          cleanupBeforeUnload();
-          isProcessing = false;
-          enableUploadUI();
-        }
-      });
+      function showError(message) {
+        output.className = "output error show";
+        output.innerHTML = message;
+      }
 
-      // Clean up on page hide
-      window.addEventListener("pagehide", function () {
-        cleanupBeforeUnload();
-      });
+      function openServerUrl() {
+        if (serverConnected) window.open("http://localhost:8000", "_blank");
+      }
+
+      setInterval(checkServerStatus, 5000);
     </script>
   </body>
 </html>

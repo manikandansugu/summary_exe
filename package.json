@@ -17,18 +17,18 @@
     "electron": "^39.2.4",
     "electron-builder": "^24.13.3"
   },
-  "build": {
-    "appId": "com.yourcompany.summary",
-    "productName": "Summary report generator",
-    "directories": {
-      "output": "dist"
-    },
-    "win": {
-      "target": [
-        "nsis",
-        "portable"
-      ],
-      "icon": "build/icon.ico"
-    }
+ "build": {
+  "appId": "com.yourcompany.summary",
+  "productName": "Summary report generator",
+  "directories": { "output": "dist" },
+  "files": [
+    "**/*",
+    "python_server/**/*"
+  ],
+  "win": {
+    "target": ["nsis", "portable"],
+    "icon": "build/icon.ico"
   }
+}
+
 }

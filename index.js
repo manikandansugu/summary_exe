@@ -5,6 +5,7 @@ const fs = require("fs");
 
 let mainWindow;
 let pythonProcess = null;
+const isDev = !app.isPackaged;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -14,16 +15,66 @@ function createWindow() {
       nodeIntegration: true,
       contextIsolation: false,
     },
-    icon: path.join(__dirname, "build/icon.ico"),
+    icon: path.join(__dirname, "build", "icon.ico"),
   });
 
   mainWindow.loadFile("index.html");
-
-  // Open DevTools in development
-  // mainWindow.webContents.openDevTools();
 }
 
-app.whenReady().then(createWindow);
+// ------- PYTHON SERVER --------
+function stopPythonServer() {
+  if (pythonProcess) {
+    try {
+      pythonProcess.kill("SIGTERM");
+      pythonProcess.kill("SIGINT");
+    } catch {}
+    pythonProcess = null;
+  }
+}
+
+function startPythonServer() {
+  const pythonDir = path.join(__dirname, "python_server");
+  const pythonScript = path.join(pythonDir, "main.py");
+  const batScript = path.join(pythonDir, "launch_api.bat");
+
+  stopPythonServer();
+
+  if (isDev && fs.existsSync(batScript)) {
+    // DEV: use launcher (venv + deps)
+    pythonProcess = spawn(batScript, ["2"], {
+      cwd: pythonDir,
+      stdio: ["pipe", "pipe", "pipe"],
+      shell: true,
+    });
+  } else {
+    // EXE: call Python directly
+    pythonProcess = spawn("python", [pythonScript], {
+      cwd: pythonDir,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+  }
+
+  pythonProcess.stdout.on("data", (data) => {
+    mainWindow?.webContents.send("server-log", data.toString());
+  });
+  pythonProcess.stderr.on("data", (data) => {
+    mainWindow?.webContents.send("server-error", data.toString());
+  });
+  pythonProcess.on("close", () => {
+    mainWindow?.webContents.send("server-stopped");
+    pythonProcess = null;
+  });
+}
+
+// ------- APP LIFECYCLE --------
+app.whenReady().then(() => {
+  createWindow();
+
+  // Auto‑start Python a moment after UI appears
+  setTimeout(() => {
+    startPythonServer();
+  }, 2000);
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
@@ -38,64 +89,12 @@ app.on("activate", () => {
   }
 });
 
-// Python Server Management
-function startPythonServer() {
-  const pythonScript = path.join(__dirname, "python_server", "main.py");
-
-  if (!fs.existsSync(pythonScript)) {
-    dialog.showErrorBox("Error", "Python server files not found!");
-    return;
-  }
-
-  // Check if Python is available
-  pythonProcess = spawn("python", [pythonScript], {
-    cwd: path.join(__dirname, "python_server"),
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-
-  pythonProcess.stdout.on("data", (data) => {
-    console.log(`Python Server: ${data}`);
-    mainWindow.webContents.send("server-log", data.toString());
-  });
-
-  pythonProcess.stderr.on("data", (data) => {
-    console.error(`Python Error: ${data}`);
-    mainWindow.webContents.send("server-error", data.toString());
-  });
-
-  pythonProcess.on("close", (code) => {
-    console.log(`Python server exited with code ${code}`);
-    mainWindow.webContents.send("server-stopped");
-    pythonProcess = null;
-  });
-}
-
-function stopPythonServer() {
-  if (pythonProcess) {
-    pythonProcess.kill();
-    pythonProcess = null;
-  }
-}
-
-// IPC Handlers
-ipcMain.handle("start-server", () => {
+// IPC buttons still work
+ipcMain.handle("start-server", async () => {
   startPythonServer();
-  return "Server started";
+  return "OK";
 });
-
-ipcMain.handle("stop-server", () => {
+ipcMain.handle("stop-server", async () => {
   stopPythonServer();
-  return "Server stopped";
-});
-
-ipcMain.handle("open-browser", () => {
-  const { shell } = require("electron");
-  shell.openExternal("http://localhost:8000");
-});
-
-ipcMain.handle("select-folder", async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
-    properties: ["openDirectory"],
-  });
-  return result.filePaths[0] || null;
+  return "OK";
 });
