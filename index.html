@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Summary Report Generator</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #5a57cd 0%, #7e44cc 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        color: #eee;
+      }
+      .container {
+        background: #181824;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+        padding: 40px;
+        max-width: 900px;
+        width: 100%;
+      }
+      h1 {
+        text-align: center;
+        color: #f4d03f;
+        margin-bottom: 30px;
+        font-size: 28px;
+      }
+      .upload-section {
+        margin-bottom: 30px;
+        transition: opacity 0.3s ease;
+      }
+      .upload-section.disabled {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      label {
+        display: block;
+        margin-bottom: 10px;
+        color: #d1d1e0;
+        font-weight: 600;
+      }
+      input[type="file"] {
+        display: none;
+      }
+      .custom-file-upload {
+        display: inline-block;
+        padding: 12px 30px;
+        cursor: pointer;
+        background: linear-gradient(90deg, #665fee 0%, #8f50e7 100%);
+        color: #fff;
+        border-radius: 8px;
+        font-weight: 600;
+      }
+      .custom-file-upload.disabled {
+        background: #575769;
+        cursor: not-allowed;
+      }
+      #uploadBtn {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(90deg, #2196f3 0%, #39b385 100%);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 20px;
+      }
+      #uploadBtn:disabled {
+        background: #3c4052;
+        cursor: not-allowed;
+      }
+      .progress-container {
+        display: none;
+        margin-top: 30px;
+        text-align: center;
+      }
+      .progress-container.active {
+        display: block;
+      }
+      .progress-status {
+        color: #e0e8fa;
+        font-size: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .circle-loader {
+        border: 5px solid #41415a;
+        border-top: 5px solid #39b385;
+        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .progress-range-wrapper {
+        margin-top: 16px;
+        width: 100%;
+        max-width: 420px;
+      }
+      .progress-range-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #c8ccef;
+        margin-bottom: 4px;
+      }
+      #progressRange {
+        width: 100%;
+        accent-color: #39b385;
+      }
+      #output {
+        margin-top: 20px;
+        padding: 15px;
+        background: #232335;
+        border-radius: 8px;
+        color: #eee;
+        display: none;
+      }
+      #output.show {
+        display: block;
+      }
+      .success {
+        background: #163b22;
+        color: #b0e8c0;
+        border: 1px solid #34ea9488;
+      }
+      .error {
+        background: #452824;
+        color: #ffc5c5;
+        border: 1px solid #f87e7eb0;
+      }
+      .table-container {
+        margin-top: 20px;
+        width: 100%;
+        overflow-x: auto;
+        border-radius: 8px;
+      }
+      .summary-table {
+        width: 100%;
+        min-width: 600px;
+        border-collapse: collapse;
+        background: #101019;
+      }
+      .summary-table th,
+      .summary-table td {
+        padding: 10px 8px;
+        border: 1px solid #23233c;
+        text-align: center;
+        font-size: 13px;
+      }
+      .summary-table th {
+        background: #272750;
+        color: #f4d03f;
+      }
+      .summary-table td:first-child {
+        text-align: left;
+        font-weight: 500;
+        color: #f0f0c9;
+      }
+      .screenshot-stats {
+        margin-top: 15px;
+        padding: 10px;
+        background: #2a2a3a;
+        border-radius: 5px;
+        font-size: 14px;
+      }
+      .screenshot-stats div {
+        margin: 5px 0;
+      }
+      .stat-found {
+        color: #4caf50;
+      }
+      .stat-missing {
+        color: #ff9800;
+      }
+      .stat-skipped {
+        color: #9e9e9e;
+      }
+      .debug-info {
+        margin-top: 15px;
+        padding: 10px;
+        background: #1a1a2e;
+        border-radius: 5px;
+        font-size: 12px;
+        font-family: monospace;
+        max-height: 200px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        color: #8ab4f8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>📊 Summary Report Generator</h1>
+
+      <div class="upload-section" id="uploadSection">
+        <label for="folderInput">Select Folder to Upload:</label>
+        <label
+          for="folderInput"
+          class="custom-file-upload"
+          id="customFileUpload"
+        >
+          📁 Choose Folder
+        </label>
+        <input
+          type="file"
+          id="folderInput"
+          webkitdirectory
+          directory
+          multiple
+          required
+        />
+        <p
+          id="folderName"
+          style="margin-top: 10px; color: #c5c8eb; font-size: 14px"
+        ></p>
+      </div>
+
+      <button id="uploadBtn" disabled>Upload & Process Folder</button>
+
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-status">
+          <div class="circle-loader" id="loaderCircle"></div>
+          <span id="statusText">Idle</span>
+          <div class="progress-range-wrapper">
+            <div class="progress-range-label">
+              <span>Background Progress</span>
+              <span id="progressPercentLabel">0%</span>
+            </div>
+            <input
+              type="range"
+              id="progressRange"
+              min="0"
+              max="100"
+              value="0"
+              step="1"
+              disabled
+            />
+          </div>
+        </div>
+      </div>
+
+      <div id="output"></div>
+    </div>
+
+    <script>
+      const folderInput = document.getElementById("folderInput");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const output = document.getElementById("output");
+      const folderName = document.getElementById("folderName");
+      const progressContainer = document.getElementById("progressContainer");
+      const statusText = document.getElementById("statusText");
+      const uploadSection = document.getElementById("uploadSection");
+      const customFileUpload = document.getElementById("customFileUpload");
+      const progressRange = document.getElementById("progressRange");
+      const progressPercentLabel = document.getElementById(
+        "progressPercentLabel"
+      );
+      const loaderCircle = document.getElementById("loaderCircle");
+
+      let pollTimer = null;
+      let isProcessing = false;
+      let beforeUnloadHandler = null;
+      let debugLog = [];
+
+      folderInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          uploadBtn.disabled = false;
+          folderName.textContent = `✅ Selected ${e.target.files.length} files`;
+        } else {
+          uploadBtn.disabled = true;
+          folderName.textContent = "";
+        }
+      });
+
+      function addDebugLog(message) {
+        const timestamp = new Date().toLocaleTimeString();
+        debugLog.push(`[${timestamp}] ${message}`);
+        if (debugLog.length > 20) debugLog.shift(); // Keep only last 20 messages
+      }
+
+      function disableUploadUI() {
+        uploadSection.classList.add("disabled");
+        customFileUpload.classList.add("disabled");
+        folderInput.disabled = true;
+        uploadBtn.disabled = true;
+      }
+
+      function enableUploadUI() {
+        uploadSection.classList.remove("disabled");
+        customFileUpload.classList.remove("disabled");
+        folderInput.disabled = false;
+        uploadBtn.disabled = folderInput.files.length === 0;
+      }
+
+      function setupBeforeUnload() {
+        // Remove existing handler if any
+        if (beforeUnloadHandler) {
+          window.removeEventListener("beforeunload", beforeUnloadHandler);
+        }
+
+        beforeUnloadHandler = (e) => {
+          if (!isProcessing) return;
+          e.preventDefault();
+          e.returnValue =
+            "Processing is still in progress. Are you sure you want to leave?";
+        };
+
+        window.addEventListener("beforeunload", beforeUnloadHandler);
+      }
+
+      function cleanupBeforeUnload() {
+        if (beforeUnloadHandler) {
+          window.removeEventListener("beforeunload", beforeUnloadHandler);
+          beforeUnloadHandler = null;
+        }
+      }
+
+      async function fetchResultAndUpdateUI() {
+        try {
+          addDebugLog("Fetching final results...");
+          const res = await fetch("http://localhost:8000/result");
+          const data = await res.json();
+
+          if (!data.ready) {
+            output.innerHTML = `
+              <div class="success">
+                <strong>✅ Background processing finished.</strong><br>
+                Result not ready, please try again.
+              </div>
+            `;
+            output.classList.add("show");
+            return;
+          }
+
+          const processResult = data.process_result;
+          let tableHTML = `
+            <div class="table-container">
+              <table class="summary-table">
+                <thead>
+                  <tr>
+                    <th>Target Name</th>
+                    <th>Total</th>
+                    <th>Passed</th>
+                    <th>Failed</th>
+                    <th>Duration</th>
+                  </tr>
+                </thead>
+                <tbody>
+          `;
+
+          if (processResult && processResult.folder_summary) {
+            const summary = processResult.folder_summary;
+            tableHTML += `
+              <tr>
+                <td>${summary.name}</td>
+                <td>${summary.total}</td>
+                <td>${summary.passed}</td>
+                <td>${summary.failed}</td>
+                <td>${summary.duration}</td>
+              </tr>
+            `;
+          } else {
+            tableHTML += `
+              <tr>
+                <td colspan="5" style="text-align: center; color: #888;">
+                  No summary available.
+                </td>
+              </tr>
+            `;
+          }
+
+          tableHTML += `
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          // Add screenshot statistics
+          let screenshotStats = "";
+          if (processResult && processResult.folder_summary) {
+            const summary = processResult.folder_summary;
+            screenshotStats = `
+              <div class="screenshot-stats">
+                <strong>Screenshot Results:</strong>
+                <div class="stat-found">✅ Found: ${
+                  summary.screenshots_found || 0
+                }</div>
+                <div class="stat-missing">⚠ Missing: ${
+                  summary.screenshots_missing || 0
+                }</div>
+                <div class="stat-skipped">↷ Skipped: ${
+                  summary.screenshots_skipped || 0
+                }</div>
+                <div>Total Units: ${processResult.total_units || 0}</div>
+              </div>
+            `;
+          }
+
+          const filePath = data.file_path
+            ? encodeURIComponent(data.file_path)
+            : "";
+
+          const downloadLink = filePath
+            ? `<a href="http://localhost:8000/download?file_path=${filePath}"
+                 style="display: inline-block; margin-top: 10px; padding: 5px 10px; background: #49ad7e; color: white; text-decoration: none; border-radius: 5px;">
+                 📥 Download Processed File
+               </a>`
+            : `<span style="display:inline-block;margin-top:10px;color:#ccc;">
+                 ⏳ Processed file path not available.
+               </span>`;
+
+          // Add debug log display
+          const debugHTML =
+            debugLog.length > 0
+              ? `
+            <div class="debug-info">
+              <strong>Debug Log:</strong><br>
+              ${debugLog.join("<br>")}
+            </div>
+          `
+              : "";
+
+          output.innerHTML = `
+            <div class="success">
+              <strong>✅ Background processing complete!</strong><br>
+              ${downloadLink}
+              ${screenshotStats}
+              ${tableHTML}
+              ${debugHTML}
+            </div>
+          `;
+          output.classList.add("show");
+
+          // Reset file input
+          folderInput.value = "";
+          folderName.textContent = "";
+        } catch (err) {
+          console.error("Result fetch error:", err);
+          addDebugLog(`Error fetching results: ${err.message}`);
+          output.innerHTML = `
+            <div class="error">
+              <strong>❌ Error fetching results:</strong><br>
+              ${err.message}
+            </div>
+          `;
+          output.classList.add("show");
+        } finally {
+          // processing completely done -> allow navigation & new uploads
+          isProcessing = false;
+          enableUploadUI();
+          cleanupBeforeUnload();
+          debugLog = []; // Clear debug log
+        }
+      }
+
+      function updateProgress(status, percentage) {
+        console.log("PROGRESS DATA:", status, percentage);
+        statusText.textContent = status || "Processing...";
+
+        const num =
+          typeof percentage === "number" ? percentage : parseFloat(percentage);
+        const clamped = Math.max(
+          0,
+          Math.min(100, Math.round(isNaN(num) ? 0 : num))
+        );
+
+        progressRange.value = clamped;
+        progressPercentLabel.textContent = `${clamped}%`;
+
+        if (clamped >= 100) {
+          // Immediately remove beforeunload when processing hits 100%
+          isProcessing = false;
+          cleanupBeforeUnload();
+
+          loaderCircle.style.animation = "none";
+          clearTimeout(pollTimer);
+
+          // Wait a bit for backend to complete, then fetch results
+          setTimeout(() => {
+            fetchResultAndUpdateUI();
+          }, 1500);
+
+          setTimeout(() => {
+            progressContainer.classList.remove("active");
+          }, 2000);
+        }
+      }
+
+      function startProgressPolling() {
+        progressContainer.classList.add("active");
+        loaderCircle.style.animation = "spin 1s linear infinite";
+        progressRange.value = 0;
+        progressPercentLabel.textContent = "0%";
+
+        function poll() {
+          fetch("http://localhost:8000/progress")
+            .then((r) => r.json())
+            .then((data) => {
+              updateProgress(data.status, data.percentage);
+              addDebugLog(`Progress: ${data.percentage}% - ${data.status}`);
+              if ((data.percentage ?? 0) < 100) {
+                pollTimer = setTimeout(poll, 1000);
+              }
+            })
+            .catch((err) => {
+              console.error("Progress poll error:", err);
+              addDebugLog(`Poll error: ${err.message}`);
+              clearTimeout(pollTimer);
+              isProcessing = false;
+              enableUploadUI();
+              cleanupBeforeUnload();
+
+              output.innerHTML = `
+                <div class="error">
+                  <strong>❌ Connection Error:</strong><br>
+                  Failed to fetch progress. Please check if the server is running.
+                </div>
+              `;
+              output.classList.add("show");
+            });
+        }
+        poll();
+      }
+
+      uploadBtn.addEventListener("click", async () => {
+        const files = folderInput.files;
+        if (files.length === 0) {
+          alert("Please select a folder first!");
+          return;
+        }
+
+        // Reset any previous state
+        cleanupBeforeUnload();
+        debugLog = [];
+
+        // mark processing and fully disable UI
+        isProcessing = true;
+        disableUploadUI();
+        setupBeforeUnload();
+
+        statusText.textContent =
+          "Uploading files (background will start soon)...";
+        progressRange.value = 0;
+        progressPercentLabel.textContent = "0%";
+        progressContainer.classList.add("active");
+        loaderCircle.style.animation = "spin 1s linear infinite";
+
+        const formData = new FormData();
+        for (let file of files) {
+          formData.append("files", file, file.webkitRelativePath);
+        }
+
+        try {
+          addDebugLog("Starting upload...");
+          const response = await fetch("http://localhost:8000/upload-folder", {
+            method: "POST",
+            body: formData,
+          });
+
+          const result = await response.json();
+
+          if (response.ok) {
+            addDebugLog("Upload successful, starting progress polling...");
+            startProgressPolling();
+
+            output.innerHTML = `
+              <div class="success">
+                <strong>✅ Upload finished!</strong><br>
+                ⏳ File will be available when background processing completes.
+                <div class="table-container" style="margin-top:10px;">
+                  <table class="summary-table">
+                    <thead>
+                      <tr>
+                        <th>Target Name</th>
+                        <th>Total</th>
+                        <th>Passed</th>
+                        <th>Failed</th>
+                        <th>Duration</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td colspan="5" style="text-align:center;color:#888;">
+                          Processing in background... table will update when complete.
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+            output.classList.add("show");
+          } else {
+            throw new Error(result.detail || "Upload failed");
+          }
+        } catch (error) {
+          console.error("Upload error:", error);
+          addDebugLog(`Upload error: ${error.message}`);
+          updateProgress("Error occurred", 100);
+          output.innerHTML = `
+            <div class="error">
+              <strong>❌ Error:</strong><br>
+              ${error.message}
+            </div>
+          `;
+          output.classList.add("show");
+          isProcessing = false;
+          enableUploadUI();
+          cleanupBeforeUnload();
+        }
+      });
+
+      // Initialize - ensure clean state on page load
+      cleanupBeforeUnload();
+      isProcessing = false;
+
+      // Clean up if user navigates away
+      window.addEventListener("pageshow", function (event) {
+        if (event.persisted) {
+          cleanupBeforeUnload();
+          isProcessing = false;
+          enableUploadUI();
+        }
+      });
+
+      // Clean up on page hide
+      window.addEventListener("pagehide", function () {
+        cleanupBeforeUnload();
+      });
+    </script>
+  </body>
+</html>
